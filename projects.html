@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script>
+    // Anti-FOUC: apply saved theme before first paint
+    (function(){var t=localStorage.getItem('v1ct0r-theme')||'black';document.documentElement.setAttribute('data-theme',t);})();
+  </script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>V1CT0R — Projects</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .page-hero { min-height: 50vh; display: flex; align-items: flex-end; padding: 140px 60px 80px; position: relative; overflow: hidden; }
+    .page-hero-bg { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 50%, var(--orb-2), transparent 60%), radial-gradient(ellipse at 80% 20%, var(--orb-1), transparent 50%); }
+    .page-hero-content { position: relative; z-index: 2; }
+    .page-hero h1 { font-family: 'Orbitron', monospace; font-size: clamp(2.8rem,6vw,5.5rem); font-weight: 900; line-height: 1; letter-spacing: -1px; margin-bottom: 16px; animation: fadeUp .8s .2s both; }
+    .page-hero h1 span { color: var(--neon); }
+    .page-hero p { color: var(--text-muted); font-size: 1.05rem; max-width: 520px; line-height: 1.8; animation: fadeUp .8s .4s both; }
+    .page-breadcrumb { font-family: 'Share Tech Mono', monospace; font-size: .65rem; letter-spacing: 3px; color: var(--text-dim); text-transform: uppercase; margin-bottom: 20px; display: flex; gap: 8px; animation: fadeUp .8s .1s both; }
+    .page-breadcrumb a { color: var(--neon); }
+    .page-breadcrumb a:hover { opacity: .7; }
+
+    #projects-main { padding: 100px 60px; }
+
+    /* Filter */
+    .filter-bar { display: flex; gap: 12px; margin-bottom: 52px; flex-wrap: wrap; }
+    .filter-btn {
+      font-family: 'Share Tech Mono', monospace; font-size: .65rem; letter-spacing: 2px;
+      text-transform: uppercase; padding: 10px 22px;
+      border: 1px solid var(--border); background: transparent; color: var(--text-dim); transition: all .3s;
+      clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+    }
+    .filter-btn.active, .filter-btn:hover { border-color: var(--neon); color: var(--neon); background: rgba(0,212,255,.06); }
+
+    /* Projects */
+    .projects-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+
+    .proj-card {
+      border: 1px solid var(--border); background: var(--card);
+      backdrop-filter: blur(14px);
+      clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+      transition: all .4s; overflow: hidden; position: relative;
+    }
+    .proj-card:hover { border-color: var(--neon-mid); box-shadow: 0 24px 60px rgba(0,0,0,.55), 0 0 30px rgba(0,212,255,.08); transform: translateY(-6px); }
+
+    .proj-img-area {
+      height: 180px; position: relative; overflow: hidden;
+      background: var(--bg-2); display: flex; align-items: center; justify-content: center;
+    }
+    .proj-img-icon { font-size: 4rem; opacity: .25; transition: all .4s; }
+    .proj-card:hover .proj-img-icon { opacity: .45; transform: scale(1.1); }
+    .proj-img-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(0,212,255,.06), rgba(123,47,255,.06));
+    }
+    .proj-img-num {
+      position: absolute; bottom: 12px; right: 18px;
+      font-family: 'Orbitron', monospace; font-size: 4rem; font-weight: 900;
+      color: rgba(0,212,255,.07); line-height: 1;
+    }
+    .proj-type-badge {
+      position: absolute; top: 14px; left: 14px;
+      font-family: 'Share Tech Mono', monospace; font-size: .6rem; letter-spacing: 2px;
+      text-transform: uppercase; padding: 5px 12px; border: 1px solid;
+    }
+    .proj-type-badge.enterprise { color: var(--neon); border-color: rgba(0,212,255,.3); background: rgba(0,212,255,.08); }
+    .proj-type-badge.blockchain { color: #b08fff; border-color: rgba(123,47,255,.3); background: rgba(123,47,255,.08); }
+    .proj-type-badge.web3 { color: #7affea; border-color: rgba(122,255,234,.3); background: rgba(122,255,234,.05); }
+    .proj-type-badge.research { color: #ffa94d; border-color: rgba(255,169,77,.3); background: rgba(255,169,77,.05); }
+
+    .proj-body { padding: 24px 26px 28px; }
+    .proj-title { font-family: 'Orbitron', monospace; font-size: .95rem; font-weight: 700; color: var(--text); margin-bottom: 10px; letter-spacing: .5px; }
+    .proj-desc { color: var(--text-muted); font-size: .88rem; line-height: 1.75; margin-bottom: 20px; font-weight: 400; }
+    .proj-metrics { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .proj-metric-item {
+      font-family: 'Share Tech Mono', monospace; font-size: .65rem; letter-spacing: 1.5px;
+      color: var(--neon); text-transform: uppercase;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .proj-metric-item::before { content: '▶'; font-size: .4rem; }
+    .proj-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .proj-tag {
+      font-family: 'Share Tech Mono', monospace; font-size: .58rem; letter-spacing: 1px;
+      text-transform: uppercase; padding: 4px 10px;
+      border: 1px solid var(--border); color: var(--text-dim);
+      clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 4px, 100% 100%, 0 100%);
+    }
+
+    /* Stats row */
+    #stats-row { padding: 80px 60px; background: linear-gradient(180deg, transparent, rgba(6,14,28,.4), transparent); }
+    .stats-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 24px; }
+    .big-stat {
+      border: 1px solid var(--border); background: var(--card);
+      padding: 36px 28px; text-align: center;
+      clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+      transition: all .3s; backdrop-filter: blur(12px);
+    }
+    .big-stat:hover { border-color: var(--neon); box-shadow: 0 0 24px rgba(0,212,255,.12); }
+    .big-num { font-family: 'Orbitron', monospace; font-size: 2.6rem; font-weight: 900; color: var(--neon); text-shadow: 0 0 24px rgba(0,212,255,.5); display: block; line-height: 1; margin-bottom: 10px; }
+    .big-label { font-family: 'Share Tech Mono', monospace; font-size: .65rem; letter-spacing: 2px; color: var(--text-muted); text-transform: uppercase; }
+
+    .cta-strip { padding: 80px 60px; text-align: center; background: radial-gradient(ellipse at center, rgba(0,212,255,.05), transparent 70%); }
+    .cta-strip h3 { font-family: 'Orbitron', monospace; font-size: 1.8rem; font-weight: 900; color: var(--text); margin-bottom: 14px; }
+    .cta-strip p { color: var(--text-muted); font-size: 1rem; margin-bottom: 36px; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);} }
+
+    @media(max-width:900px){
+      .page-hero, #projects-main, #stats-row { padding: 100px 28px 60px; }
+      .projects-grid { grid-template-columns: 1fr; }
+      .stats-4 { grid-template-columns: 1fr 1fr; }
+      .cta-strip { padding: 60px 28px; }
+    }
+    @media(max-width:500px){ .stats-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scanline"></div>
+<div class="page-trans" id="pageTrans"></div>
+
+<nav id="navbar">
+  <a href="index.html" class="logo">V1CT<em>0</em>R</a>
+  <ul class="nav-links">
+    <li><a href="index.html">Home</a></li>
+    <li><a href="about.html">About</a></li>
+    <li><a href="services.html">Services</a></li>
+    <li><a href="projects.html" class="active">Projects</a></li>
+    <li><a href="blog.html">Insights</a></li>
+    <li><a href="contact.html">Contact</a></li>
+  </ul>
+  <div class="nav-right">
+    <div class="theme-switcher">
+      <button class="theme-btn" data-theme="black">BLACK</button>
+      <button class="theme-btn" data-theme="dark">DARK</button>
+      <button class="theme-btn" data-theme="light">LIGHT</button>
+    </div>
+    <a href="contact.html" class="nav-cta">Get In Touch</a>
+  </div>
+  <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="index.html" onclick="closeMob()">Home</a>
+  <a href="about.html" onclick="closeMob()">About</a>
+  <a href="services.html" onclick="closeMob()">Services</a>
+  <a href="projects.html" onclick="closeMob()">Projects</a>
+  <a href="blog.html" onclick="closeMob()">Insights</a>
+  <a href="contact.html" onclick="closeMob()">Contact</a>
+  <div class="mobile-theme-row">
+    <span class="mobile-theme-lbl">Theme:</span>
+    <div class="theme-switcher-mobile">
+      <button class="theme-btn" data-theme="black">◼</button>
+      <button class="theme-btn" data-theme="dark">◧</button>
+      <button class="theme-btn" data-theme="light">◻</button>
+    </div>
+  </div>
+</div>
+
+<div class="page-content">
+  <div class="page-hero">
+    <div class="page-hero-bg"></div>
+    <div class="page-hero-content">
+      <div class="page-breadcrumb"><a href="index.html">Home</a> / Projects</div>
+      <h1>Featured <span>Work</span></h1>
+      <p>A selection of enterprise cybersecurity engagements and Web3 security projects from across Africa and globally.</p>
+    </div>
+  </div>
+
+  <section id="projects-main">
+    <div class="filter-bar reveal">
+      <button class="filter-btn active" onclick="filterProj('all',this)">All Projects</button>
+      <button class="filter-btn" onclick="filterProj('enterprise',this)">Enterprise</button>
+      <button class="filter-btn" onclick="filterProj('blockchain',this)">Blockchain</button>
+      <button class="filter-btn" onclick="filterProj('web3',this)">Web3</button>
+      <button class="filter-btn" onclick="filterProj('research',this)">Research</button>
+    </div>
+
+    <div class="projects-grid" id="projGrid">
+
+      <div class="proj-card reveal" data-cat="enterprise">
+        <div class="proj-img-area">
+          <span class="proj-img-icon">🏢</span>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-num">01</div>
+          <span class="proj-type-badge enterprise">Enterprise</span>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Enterprise Network Hardening</div>
+          <p class="proj-desc">Designed and implemented a secure enterprise network architecture with zero-trust segmentation, advanced IDS/IPS, and hardened endpoint policies for a Lagos-based financial firm.</p>
+          <div class="proj-metrics">
+            <div class="proj-metric-item">Risk reduced by 70%</div>
+            <div class="proj-metric-item">Zero incidents post-deploy</div>
+          </div>
+          <div class="proj-tags"><span class="proj-tag">Zero-Trust</span><span class="proj-tag">Cisco</span><span class="proj-tag">IDS/IPS</span><span class="proj-tag">Network Sec</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card reveal" data-cat="blockchain">
+        <div class="proj-img-area">
+          <span class="proj-img-icon">⛓️</span>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-num">02</div>
+          <span class="proj-type-badge blockchain">Blockchain</span>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">DeFi Protocol Audit</div>
+          <p class="proj-desc">Comprehensive smart contract security audit for an Ethereum-based DeFi protocol. Discovered and reported critical re-entrancy vulnerabilities, preventing potential multi-million dollar exploits.</p>
+          <div class="proj-metrics">
+            <div class="proj-metric-item">3 Critical issues found</div>
+            <div class="proj-metric-item">$2M+ protected</div>
+          </div>
+          <div class="proj-tags"><span class="proj-tag">Solidity</span><span class="proj-tag">Slither</span><span class="proj-tag">MythX</span><span class="proj-tag">EVM</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card reveal" data-cat="web3">
+        <div class="proj-img-area">
+          <span class="proj-img-icon">🌐</span>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-num">03</div>
+          <span class="proj-type-badge web3">Web3</span>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">DApp Security Architecture</div>
+          <p class="proj-desc">Developed and secured a blockchain-powered supply chain application with multi-layer security protocols, IPFS storage, and encrypted user data flows.</p>
+          <div class="proj-metrics">
+            <div class="proj-metric-item">Multi-layer security</div>
+            <div class="proj-metric-item">IPFS encrypted storage</div>
+          </div>
+          <div class="proj-tags"><span class="proj-tag">React</span><span class="proj-tag">IPFS</span><span class="proj-tag">ethers.js</span><span class="proj-tag">Hardhat</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card reveal" data-cat="enterprise">
+        <div class="proj-img-area">
+          <span class="proj-img-icon">🔍</span>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-num">04</div>
+          <span class="proj-type-badge enterprise">Enterprise</span>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Red Team Assessment</div>
+          <p class="proj-desc">Full red team engagement for a West African telecom company. Simulated advanced persistent threat (APT) attack scenarios to test detection and response capabilities.</p>
+          <div class="proj-metrics">
+            <div class="proj-metric-item">APT simulation complete</div>
+            <div class="proj-metric-item">12 attack vectors mapped</div>
+          </div>
+          <div class="proj-tags"><span class="proj-tag">Red Team</span><span class="proj-tag">Metasploit</span><span class="proj-tag">OSINT</span><span class="proj-tag">Social Eng</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card reveal" data-cat="research">
+        <div class="proj-img-area">
+          <span class="proj-img-icon">🧪</span>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-num">05</div>
+          <span class="proj-type-badge research">Research</span>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">Zero-Day Research — IoT</div>
+          <p class="proj-desc">Independent security research identifying zero-day vulnerabilities in widely-deployed IoT devices used across African smart city infrastructure. Responsibly disclosed to vendors.</p>
+          <div class="proj-metrics">
+            <div class="proj-metric-item">2 CVEs assigned</div>
+            <div class="proj-metric-item">Responsible disclosure</div>
+          </div>
+          <div class="proj-tags"><span class="proj-tag">IoT</span><span class="proj-tag">Firmware</span><span class="proj-tag">CVE</span><span class="proj-tag">Python</span></div>
+        </div>
+      </div>
+
+      <div class="proj-card reveal" data-cat="blockchain">
+        <div class="proj-img-area">
+          <span class="proj-img-icon">🪙</span>
+          <div class="proj-img-overlay"></div>
+          <div class="proj-img-num">06</div>
+          <span class="proj-type-badge blockchain">Blockchain</span>
+        </div>
+        <div class="proj-body">
+          <div class="proj-title">NFT Platform Smart Contracts</div>
+          <p class="proj-desc">Developed and audited the full smart contract suite for an African NFT marketplace — including ERC-721 tokens, royalty distribution logic, and auction mechanisms.</p>
+          <div class="proj-metrics">
+            <div class="proj-metric-item">ERC-721 + ERC-2981</div>
+            <div class="proj-metric-item">Audit + deployment</div>
+          </div>
+          <div class="proj-tags"><span class="proj-tag">ERC-721</span><span class="proj-tag">Hardhat</span><span class="proj-tag">OpenSea</span><span class="proj-tag">Solidity</span></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <section id="stats-row">
+    <div class="stats-4">
+      <div class="big-stat reveal"><span class="big-num">50+</span><span class="big-label">Audits Completed</span></div>
+      <div class="big-stat reveal"><span class="big-num">70%</span><span class="big-label">Avg Risk Reduction</span></div>
+      <div class="big-stat reveal"><span class="big-num">2</span><span class="big-label">CVEs Assigned</span></div>
+      <div class="big-stat reveal"><span class="big-num">$2M+</span><span class="big-label">Assets Protected</span></div>
+    </div>
+  </section>
+
+  <div class="cta-strip">
+    <h3 class="reveal">Have a Project in Mind?</h3>
+    <p class="reveal">Let's discuss how V1CT0R can secure your next enterprise or Web3 initiative.</p>
+    <div class="reveal">
+      <a href="contact.html" class="btn btn-neon">Start a Project</a>
+      <a href="services.html" class="btn btn-outline">View Services</a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div class="footer-logo">V1CT<em>0</em>R</div>
+  <nav class="footer-nav">
+    <a href="about.html">About</a><a href="services.html">Services</a><a href="projects.html">Projects</a><a href="blog.html">Insights</a><a href="contact.html">Contact</a>
+  </nav>
+  <div class="footer-copy">© 2026 V1CT0R — Lagos, Nigeria</div>
+</footer>
+
+<script src="main.js"></script>
+<script>
+  function filterProj(cat, btn) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.proj-card').forEach(card => {
+      if (cat === 'all' || card.dataset.cat === cat) {
+        card.style.display = '';
+      } else {
+        card.style.display = 'none';
+      }
+    });
+  }
+</script>
+</body>
+</html>
